@@ -45,7 +45,7 @@ export function CreateDocumentRegisterDocumentPanel() {
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
 
-  const canSubmit = Boolean(title.trim() && department && type && file);
+  const canSubmit = Boolean(title.trim() && type && file);
 
   function toggleIsoStandard(standard: ApiIsoStandard) {
     setIsoStandards((prev) =>
@@ -70,7 +70,7 @@ export function CreateDocumentRegisterDocumentPanel() {
     createDocument.mutate(
       {
         title: title.trim(),
-        department,
+        department: department || undefined,
         destination: 'Document Register',
         type,
         description: description.trim(),
@@ -106,13 +106,13 @@ export function CreateDocumentRegisterDocumentPanel() {
 
         <div className="flex gap-3">
           <div className="flex-1">
-            <label className="mb-1 block text-xs font-semibold text-gray-600">Department *</label>
+            <label className="mb-1 block text-xs font-semibold text-gray-600">Department</label>
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/30"
             >
-              <option value="">Select...</option>
+              <option value="">None — applies to the whole register</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
