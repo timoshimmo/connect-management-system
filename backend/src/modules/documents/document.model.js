@@ -74,7 +74,12 @@ const POLICY_RESERVED_SEQUENCE = 3;
 const DOCUMENT_LOCATIONS = ['Onshore', 'Offshore – Mayo ABO', 'Both'];
 
 /** ISO standards a Document Register document can be tagged against — see document.validation.js. */
-const ISO_STANDARDS = ['ISO 9001 (Quality)', 'ISO 14001 (Environment)', 'ISO 45001 (OH&S)'];
+const ISO_STANDARDS = [
+  'ISO 9001 (Quality)',
+  'ISO 14001 (Environment)',
+  'ISO 45001 (OH&S)',
+  'ISO 9001:2015 / 14001:2015 / 45001:2018',
+];
 
 /**
  * Where a document is published once approved. Read Site is the public,

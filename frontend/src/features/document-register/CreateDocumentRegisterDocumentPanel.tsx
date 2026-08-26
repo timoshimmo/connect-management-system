@@ -16,7 +16,12 @@ const DOCUMENT_TYPES: ApiDocumentType[] = [
   'Form',
 ];
 
-const ISO_STANDARDS: ApiIsoStandard[] = ['ISO 9001 (Quality)', 'ISO 14001 (Environment)', 'ISO 45001 (OH&S)'];
+const ISO_STANDARDS: ApiIsoStandard[] = [
+  'ISO 9001 (Quality)',
+  'ISO 14001 (Environment)',
+  'ISO 45001 (OH&S)',
+  'ISO 9001:2015 / 14001:2015 / 45001:2018',
+];
 
 /**
  * Document Controller-only: registers a new controlled document directly
