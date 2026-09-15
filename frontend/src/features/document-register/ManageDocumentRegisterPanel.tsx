@@ -16,7 +16,12 @@ const DOCUMENT_TYPES: ApiDocumentType[] = [
   'Form',
 ];
 
-const ISO_STANDARDS: ApiIsoStandard[] = ['ISO 9001 (Quality)', 'ISO 14001 (Environment)', 'ISO 45001 (OH&S)'];
+const ISO_STANDARDS: ApiIsoStandard[] = [
+  'ISO 9001 (Quality)',
+  'ISO 14001 (Environment)',
+  'ISO 45001 (OH&S)',
+  'ISO 9001:2015 / 14001:2015 / 45001:2018',
+];
 
 const inputClasses =
   'rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/30';

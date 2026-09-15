@@ -7,10 +7,16 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-// "ISO 9001 (Quality)" -> "9001" — condenses the full enum labels into the
-// screenshot's "ISO 9001/14001/45001 Cl. 4-10" style summary line.
+// "ISO 9001 (Quality)" -> "9001" — strips the leading "ISO " and any
+// trailing "(...)" qualifier so the full enum labels condense into the
+// screenshot's "ISO 9001/14001/45001 Cl. 4-10" style summary line. A single
+// \d+ match isn't enough once a combined label like "ISO 9001:2015 /
+// 14001:2015 / 45001:2018" exists — that has to survive whole, not get cut
+// down to its first number.
 function isoStandardNumbers(standards: string[]): string {
-  return standards.map((s) => s.match(/\d+/)?.[0]).filter(Boolean).join('/');
+  return standards
+    .map((s) => s.replace(/^ISO\s*/, '').replace(/\s*\([^)]*\)\s*$/, ''))
+    .join(' / ');
 }
 
 interface DocumentDetailsModalProps {

@@ -46,7 +46,11 @@ const addVersionSchema = z.object({
  */
 const documentFieldsSchema = {
   title: z.string().min(1),
-  department: objectId,
+  // Not required at the schema level — Document Register documents don't
+  // need one (see document.model.js). Read Site and Drawing Register still
+  // require it, enforced in requireDestinationFields below. Nullable so an
+  // edit can explicitly clear a previously-set department, not just omit it.
+  department: objectId.optional().nullable(),
   destination: z.enum(DOCUMENT_DESTINATIONS),
   description: z.string().optional(),
   location: z.enum(DOCUMENT_LOCATIONS).optional(),
@@ -73,7 +77,15 @@ function requireDestinationFields(data, ctx) {
     if (!data.type) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['type'], message: 'Document type is required.' });
     }
-  } else if (data.destination === 'Drawing Register') {
+  }
+  // Department is required everywhere except Document Register, which is
+  // organized purely by Document Type (see document.model.js).
+  if (data.destination === 'Read Site' || data.destination === 'Drawing Register') {
+    if (!data.department) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['department'], message: 'Department is required.' });
+    }
+  }
+  if (data.destination === 'Drawing Register') {
     if (!data.drawingNumber?.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['drawingNumber'], message: 'Drawing number is required.' });
     }

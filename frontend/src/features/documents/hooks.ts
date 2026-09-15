@@ -52,7 +52,8 @@ export function useCreateDocumentMutation() {
   return useMutation({
     mutationFn: async (payload: {
       title: string;
-      department: string;
+      /** Required for Read Site/Drawing Register; Document Register documents don't need one. */
+      department?: string;
       destination: ApiDocumentDestination;
       /** Read Site only. */
       type?: ApiDocumentType;
@@ -110,7 +111,8 @@ export function useCreateDocumentMutation() {
 export interface UpdateDocumentPayload {
   id: string;
   title?: string;
-  department?: string;
+  /** Document Register only: pass `null` to explicitly clear a previously-set department, `undefined` to leave it unchanged. */
+  department?: string | null;
   type?: ApiDocumentType;
   description?: string;
   location?: string;

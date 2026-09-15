@@ -6,6 +6,15 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+// "ISO 9001 (Quality)" -> "9001" — same condensing rule as
+// DocumentDetailsModal.tsx's isoStandardNumbers, kept local since it's a
+// two-line pure function and this table has no shared import for it.
+function isoStandardsSummary(standards: string[]): string {
+  return standards
+    .map((s) => s.replace(/^ISO\s*/, '').replace(/\s*\([^)]*\)\s*$/, ''))
+    .join(' / ');
+}
+
 interface DocumentRegisterTableProps {
   documents: ApiDocument[];
   isLoading?: boolean;
@@ -38,6 +47,15 @@ export function DocumentRegisterTable({ documents, isLoading, onView }: Document
       render: (doc) => (
         <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
           {doc.type ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'isoStandards',
+      header: 'ISO Standards',
+      render: (doc) => (
+        <span className="text-sm text-gray-700">
+          {doc.isoStandards.length ? isoStandardsSummary(doc.isoStandards) : '—'}
         </span>
       ),
     },

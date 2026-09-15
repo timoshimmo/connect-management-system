@@ -105,7 +105,11 @@ export type ApiDocumentLocation = 'Onshore' | 'Offshore – Mayo ABO' | 'Both';
 export type ApiDocumentDestination = 'Read Site' | 'Drawing Register' | 'Document Register';
 
 /** ISO standards a Document Register document can be tagged against — see document.model.js's ISO_STANDARDS. */
-export type ApiIsoStandard = 'ISO 9001 (Quality)' | 'ISO 14001 (Environment)' | 'ISO 45001 (OH&S)';
+export type ApiIsoStandard =
+  | 'ISO 9001 (Quality)'
+  | 'ISO 14001 (Environment)'
+  | 'ISO 45001 (OH&S)'
+  | 'ISO 9001:2015 / 14001:2015 / 45001:2018';
 
 export interface ApiDocument {
   _id: string;
