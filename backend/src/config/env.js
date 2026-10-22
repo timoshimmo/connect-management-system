@@ -36,11 +36,11 @@ module.exports = {
     refreshExpiresIn: required('JWT_REFRESH_EXPIRES_IN', '30d'),
   },
   r2: {
-    accountId: required('R2_ACCOUNT_ID', ''),
-    accessKeyId: required('R2_ACCESS_KEY_ID', ''),
-    secretAccessKey: required('R2_SECRET_ACCESS_KEY', ''),
-    bucketName: required('R2_BUCKET_NAME', ''),
-    publicBaseUrl: required('R2_PUBLIC_BASE_URL', ''),
+    accountId: required('R2_ACCOUNT_ID', '6b486ec120c1ca0fe8dbf9d99a27356b'),
+    accessKeyId: required('R2_ACCESS_KEY_ID', '98035257464918da7356dd8895d1901f'),
+    secretAccessKey: required('R2_SECRET_ACCESS_KEY', 'cd5b2fcca731eafa843ef977bec7fa13346704d3a446cf9fe06aafa80475ae17'),
+    bucketName: required('R2_BUCKET_NAME', 'stac-management-app'),
+    publicBaseUrl: required('R2_PUBLIC_BASE_URL', 'https://pub-5ee2093dabf24113a817358811187456.r2.dev'),
   },
   smtp: {
     host: required('SMTP_HOST', 'smtp.zoho.com'),
