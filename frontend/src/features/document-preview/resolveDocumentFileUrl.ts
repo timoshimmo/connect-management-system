@@ -22,5 +22,8 @@ export function resolvePreviewSource(record: PreviewableRecord): PreviewSource |
     url: record.fileUrl,
     fileName: record.originalFilename || `${record.id}.${record.fileFormat ?? 'pdf'}`,
     fileType,
+    documentId: record.documentId,
+    documentDestination: record.documentDestination,
+    documentStatus: record.documentStatus,
   };
 }

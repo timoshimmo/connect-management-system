@@ -150,6 +150,11 @@ const preview = asyncHandler(async (req, res) => {
   res.json({ url: buildPublicUrl(version.file.key), format: version.file.format });
 });
 
+const share = asyncHandler(async (req, res) => {
+  await documentService.recordShareLinkCopied(req.params.id, req.user.id);
+  res.status(204).end();
+});
+
 module.exports = {
   list,
   getOne,
@@ -172,4 +177,5 @@ module.exports = {
   initiateRevision,
   download,
   preview,
+  share,
 };

@@ -18,6 +18,7 @@ const AUDIT_ACTIONS = [
   'sso_signup',
   'sso_link',
   'sso_unlink',
+  'share',
 ];
 
 const auditLogSchema = new mongoose.Schema(
@@ -25,6 +26,13 @@ const auditLogSchema = new mongoose.Schema(
     // Nullable: the public Read Site logs preview/download events without a
     // logged-in user, since anonymous staff can browse published documents.
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // Separate from `user` rather than a single polymorphic field — same
+    // pattern as ContactMessage.fromDrawingRegisterUser. Set only for a
+    // 'share' event attributed to a Drawing Register session (see
+    // documentLink.service.js); every pre-existing record simply has this
+    // as null, so `user`'s own meaning and every existing query against it
+    // are unaffected.
+    drawingRegisterUser: { type: mongoose.Schema.Types.ObjectId, ref: 'DrawingRegisterUser', default: null },
     action: { type: String, enum: AUDIT_ACTIONS, required: true },
     targetType: {
       type: String,

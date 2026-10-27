@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { DrawingRegisterProtectedLayout } from '@/components/layout';
+import { useDocumentPreview } from '@/features/document-preview';
 import PageHeader from '@/components/ReadSite/PageHeader';
 import SearchBar from '@/components/ReadSite/SearchBar';
 import DepartmentGrid from '@/components/ReadSite/DepartmentGrid';
@@ -57,6 +59,8 @@ function DrawingRegisterContent() {
   const { data: publishedDocs = [], isLoading } = useDrawingRegisterDocumentsQuery(isAuthenticated);
   const { data: apiDepartments = [] } = useDrawingRegisterDepartmentsQuery(isAuthenticated);
   const { data: apiDisciplines = [] } = useDrawingRegisterDisciplinesQuery(isAuthenticated);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { openPreview } = useDocumentPreview();
 
   const documents = useMemo(
     () =>
@@ -75,9 +79,42 @@ function DrawingRegisterContent() {
         fileUrl: doc.currentVersion?.file.url ?? null,
         originalFilename: doc.currentVersion?.file.originalFilename ?? null,
         mongoId: doc._id,
+        // Fixed, not read off `doc` — see ReadSitePage.tsx's identical
+        // comment; this page only ever lists Published Drawing Register
+        // documents.
+        destination: 'Drawing Register',
+        status: 'Published',
       })),
     [publishedDocs]
   );
+
+  // Deep-link support for a shared document link resolving here — see
+  // ReadSitePage.tsx's identical block for the full rationale. Only
+  // actually finds a match once a Drawing Register session has loaded its
+  // own documents (the resolver already made sure we have one before
+  // sending the browser here — see features/document-sharing/resolve.ts).
+  useEffect(() => {
+    const docId = searchParams.get('doc');
+    if (!docId || documents.length === 0) return;
+    const target = documents.find((d) => d.mongoId === docId);
+    if (target) {
+      openPreview({
+        id: target.docId,
+        title: target.title,
+        fileUrl: target.fileUrl,
+        fileFormat: target.fileType,
+        originalFilename: target.originalFilename,
+        documentId: target.mongoId,
+        documentDestination: target.destination,
+        documentStatus: target.status,
+      });
+    }
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('doc');
+      return next;
+    });
+  }, [documents, searchParams, setSearchParams, openPreview]);
 
   // Live departments are the source of truth — see ReadSitePage.tsx for why.
   const departments = useMemo(

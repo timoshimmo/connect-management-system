@@ -6,6 +6,7 @@ const { hashToken, issueTokens } = require('./auth.service');
 const { UnauthorizedError, BadRequestError, ForbiddenError, ConflictError } = require('../../common/errors');
 const { recordAudit } = require('../auditLogs/auditLog.service');
 const { notifyUser, notifyRole } = require('../notifications/notification.service');
+const { isSafeReturnTo } = require('../../utils/returnTo');
 const env = require('../../config/env');
 const logger = require('../../utils/logger');
 
@@ -87,8 +88,18 @@ function verifyState(cookieValue) {
  * "Connect Microsoft" on their profile — that's the verified linking path
  * from spec §5. A fresh, unauthenticated "Sign in with Microsoft" click
  * omits it entirely.
+ *
+ * `returnTo` carries a shared document link (e.g. "/documents/<id>") back
+ * through the OAuth round trip so opening a document link while signed out
+ * lands on that document after sign-in instead of the default MS Publishing
+ * dashboard — see documentLink resolution on the frontend. Re-validated
+ * against the same whitelist on the way back out in handleCallback() below,
+ * not just trusted because it passed the check here — the signed cookie
+ * already stops it being tampered with in transit, but re-checking costs
+ * nothing and means this function's contract doesn't depend on the caller
+ * never changing.
  */
-async function getAuthorizationUrl({ linkUserId } = {}) {
+async function getAuthorizationUrl({ linkUserId, returnTo } = {}) {
   const client = await getClient();
   const state = crypto.randomBytes(16).toString('hex');
   const nonce = generators.nonce();
@@ -108,6 +119,7 @@ async function getAuthorizationUrl({ linkUserId } = {}) {
     nonce,
     codeVerifier,
     linkUserId: linkUserId || null,
+    returnTo: isSafeReturnTo(returnTo) ? returnTo : null,
     createdAt: Date.now(),
   });
 
@@ -145,7 +157,8 @@ async function handleCallback({ query, cookieValue }) {
     throw ssoError(UnauthorizedError, 'unknown', 'Microsoft sign-in could not be completed. Please try again.');
   }
 
-  return resolveAndSignIn({ claims: tokenSet.claims(), linkUserId: stored.linkUserId });
+  const signedIn = await resolveAndSignIn({ claims: tokenSet.claims(), linkUserId: stored.linkUserId });
+  return { ...signedIn, returnTo: isSafeReturnTo(stored.returnTo) ? stored.returnTo : null };
 }
 
 /**

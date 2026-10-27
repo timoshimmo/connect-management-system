@@ -9,3 +9,4 @@ export { DrawingRegisterPage } from './DrawingRegisterPage';
 export { CreateUserPage } from './CreateUserPage';
 export { ProfilePage } from './ProfilePage';
 export { DocumentRegisterPage } from './DocumentRegisterPage';
+export { DocumentLinkPage } from './DocumentLinkPage';

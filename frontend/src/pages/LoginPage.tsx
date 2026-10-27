@@ -6,6 +6,7 @@ import { sessionEstablished } from '@/store/slices/authSlice';
 import { useLoginMutation, useMicrosoftSsoEnabledQuery, SSO_ERROR_MESSAGES } from '@/features/auth/hooks';
 import { useToast } from '@/features/toast';
 import { ApiError, API_BASE_URL } from '@/lib/apiClient';
+import { isSafeReturnTo } from '@/lib/returnTo';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -36,13 +37,21 @@ export function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Set when this login page was reached via a shared document link that
+  // required signing in first (see features/document-sharing's resolver) —
+  // re-validated against the same whitelist the backend uses, so an
+  // unexpected or tampered query value just falls back to the normal
+  // post-login destination instead of being passed to navigate() as-is.
+  const returnToParam = searchParams.get('returnTo');
+  const returnTo = isSafeReturnTo(returnToParam) ? returnToParam : null;
+
   function signIn(loginEmail: string, loginPassword: string) {
     loginMutation.mutate(
       { email: loginEmail, password: loginPassword },
       {
         onSuccess: () => {
           dispatch(sessionEstablished());
-          navigate('/ms-publishing');
+          navigate(returnTo ?? '/ms-publishing');
         },
       }
     );
@@ -75,7 +84,7 @@ export function LoginPage() {
             {ssoEnabled && (
               <>
                 <a
-                  href={`${API_BASE_URL}/auth/microsoft/start`}
+                  href={`${API_BASE_URL}/auth/microsoft/start${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}
                   className="mb-4 flex w-full items-center justify-center gap-2.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
                 >
                   <MicrosoftLogo />

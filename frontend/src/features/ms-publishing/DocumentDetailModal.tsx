@@ -1,9 +1,11 @@
-import { X, AlertTriangle, Download, Eye, Archive, ArchiveRestore } from 'lucide-react';
+import { useState } from 'react';
+import { X, AlertTriangle, Download, Eye, Archive, ArchiveRestore, Share2 } from 'lucide-react';
 import type { ApiDocument } from '@/lib/apiTypes';
 import { refName } from '@/lib/apiTypes';
 import { isDocumentOverdue } from '@/features/documents/utils';
 import { useDocumentPreview } from '@/features/document-preview';
 import { CommentsSection } from '@/features/comments';
+import { ShareDocumentModal, describeDocumentAccess } from '@/features/document-sharing';
 import { StatusBadge } from './StatusBadge';
 import { formatDate } from './columns';
 
@@ -19,6 +21,7 @@ interface DocumentDetailModalProps {
 export function DocumentDetailModal({ doc, onClose, onArchive, onRestore }: DocumentDetailModalProps) {
   const overdue = isDocumentOverdue(doc);
   const { openPreview } = useDocumentPreview();
+  const [shareOpen, setShareOpen] = useState(false);
   const currentVersion = doc.currentVersion;
 
   const isDrawingRegister = doc.destination === 'Drawing Register';
@@ -132,11 +135,21 @@ export function DocumentDetailModal({ doc, onClose, onArchive, onRestore }: Docu
                   fileUrl: currentVersion.file.url,
                   fileFormat: currentVersion.file.format,
                   originalFilename: currentVersion.file.originalFilename,
+                  documentId: doc._id,
+                  documentDestination: doc.destination,
+                  documentStatus: doc.status,
                 })
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-brand-700 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Eye className="h-3.5 w-3.5" /> Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <Share2 className="h-3.5 w-3.5" /> Share
             </button>
             {(doc.status === 'Published' || doc.status === 'Archived') && currentVersion && (
               <a
@@ -175,6 +188,16 @@ export function DocumentDetailModal({ doc, onClose, onArchive, onRestore }: Docu
           </div>
         </div>
       </div>
+
+      {shareOpen && (
+        <ShareDocumentModal
+          documentId={doc._id}
+          title={doc.title}
+          reference={isDocumentRegister ? `Reference: ${doc.documentRegisterReference ?? '—'}` : `Doc ID: ${doc.docId}`}
+          accessDescription={describeDocumentAccess(doc)}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   );
 }
