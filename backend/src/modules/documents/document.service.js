@@ -713,20 +713,6 @@ async function recordPreview(id, userId) {
   return doc.currentVersion;
 }
 
-/**
- * Logs that a shareable link was copied — called only after the frontend's
- * own navigator.clipboard.writeText() has actually resolved (see
- * features/document-sharing/hooks.ts), so this never claims a copy
- * succeeded when the browser's clipboard action itself failed. 404s the
- * same way every other per-document action does if the id doesn't exist,
- * since "share" only makes sense for a document the caller can already see.
- */
-async function recordShareLinkCopied(id, userId) {
-  const doc = await getDocumentById(id);
-  await recordAudit({ user: userId, action: 'share', targetType: 'document', targetId: doc._id });
-  return doc;
-}
-
 module.exports = {
   listDocuments,
   getDocumentById,
@@ -749,5 +735,4 @@ module.exports = {
   initiateRevision,
   recordDownload,
   recordPreview,
-  recordShareLinkCopied,
 };

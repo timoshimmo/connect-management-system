@@ -545,16 +545,3 @@ router.get('/:id/download', controller.download);
  *             example: { url: "https://pub-xxxxxxxxxxxx.r2.dev/documents/hse/HSE-2026-001-v1.0.pdf", format: "pdf" }
  */
 router.get('/:id/preview', controller.preview);
-
-/**
- * @openapi
- * /documents/{id}/share:
- *   post:
- *     tags: [Documents]
- *     summary: Records that this document's shareable link was copied (logs an audit "share" event). Call only after the browser's own clipboard write has actually succeeded.
- *     security: [{ bearerAuth: [] }]
- *     parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
- *     responses:
- *       204: { description: Logged }
- */
-router.post('/:id/share', controller.share);

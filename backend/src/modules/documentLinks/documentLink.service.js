@@ -72,15 +72,16 @@ async function resolveDocumentLink(id, { user, drawingRegisterUser }) {
  * Logs a "share" audit event for whichever session actually copied the
  * link — attribution is decided entirely from what optionalAuth already
  * verified server-side (req.user / req.drawingRegisterUser), never from
- * anything the client claims. Mirrors document.service.js's
- * recordShareLinkCopied (same 404-on-bad-id behavior, same "only after the
- * browser's own clipboard write succeeded" contract — see
- * features/document-sharing/resolve.ts), but additionally covers a Drawing
- * Register session, which that MS-Publishing-only route never could.
+ * anything the client claims. The sole entry point for this audit event:
+ * covers both an MS Publishing and a Drawing Register session (see
+ * features/document-sharing/resolve.ts, which only calls this once the
+ * browser's own clipboard write has actually succeeded).
  *
  * Neither identity present (an anonymous Read Site visitor) is a deliberate
  * no-op, not an error: a share link copied with no session at all is never
- * logged, same as before this existed.
+ * logged. A missing/malformed document id is the same — a silent no-op,
+ * never a thrown error — since the caller (documentLink.controller.js)
+ * always responds 204 regardless.
  *
  * Both present (a browser holding both an MS Publishing and a Drawing
  * Register session) attributes to the MS Publishing user — the same
