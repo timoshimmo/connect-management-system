@@ -144,13 +144,15 @@ export function DocumentDetailModal({ doc, onClose, onArchive, onRestore }: Docu
             >
               <Eye className="h-3.5 w-3.5" /> Preview
             </button>
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              <Share2 className="h-3.5 w-3.5" /> Share
-            </button>
+            {doc.status === 'Published' && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <Share2 className="h-3.5 w-3.5" /> Share
+              </button>
+            )}
             {(doc.status === 'Published' || doc.status === 'Archived') && currentVersion && (
               <a
                 href={currentVersion.file.url}

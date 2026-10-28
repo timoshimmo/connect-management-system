@@ -54,7 +54,7 @@ export function DocumentPreviewModal({ source, onClose }: DocumentPreviewModalPr
         </div>
 
         <div className="flex justify-end gap-2.5 border-t border-gray-100 px-5 py-3">
-          {source.documentId && (
+          {source.documentId && source.documentStatus === 'Published' && (
             <button
               type="button"
               onClick={() => setShareOpen(true)}
