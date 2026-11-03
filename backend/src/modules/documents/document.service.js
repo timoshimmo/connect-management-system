@@ -159,11 +159,24 @@ async function listDocuments({ department, type, status, search, skip = 0, limit
 }
 
 async function getDocumentById(id) {
-  const doc = await Document.findById(id)
-    .populate('department', 'name code')
-    .populate('discipline', 'name')
-    .populate('author reviewer approver archivedBy', 'name email role')
-    .populate('currentVersion');
+  let doc;
+  try {
+    doc = await Document.findById(id)
+      .populate('department', 'name code')
+      .populate('discipline', 'name')
+      .populate('author reviewer approver archivedBy', 'name email role')
+      .populate('currentVersion');
+  } catch {
+    // A malformed id (e.g. from a hand-typed URL or a direct API call) makes
+    // Mongoose throw a CastError before it ever queries — every route that
+    // reaches this (none of GET /:id, /:id/versions, /:id/download,
+    // /:id/preview validate `id`'s shape first) was surfacing that as a raw
+    // 500 instead of the 404 a bad id should produce. Every other call site
+    // here always passes an already-valid ObjectId (e.g. `doc._id` from a
+    // document just fetched/created), so this never changes behavior for
+    // them — it only fixes the genuinely-malformed-input case.
+    doc = null;
+  }
   if (!doc) throw new NotFoundError('Document not found');
   return doc;
 }

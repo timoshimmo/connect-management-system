@@ -40,3 +40,4 @@ router.use('/document-register', safeUse('document-register', require('../module
 router.use('/drawing-register-auth', safeUse('drawing-register-auth', require('../modules/drawingRegisterAuth/drawingRegisterAuth.routes')));
 router.use('/drawing-register-users', safeUse('drawing-register-users', require('../modules/drawingRegisterUsers/drawingRegisterUser.routes')));
 router.use('/drawing-register', safeUse('drawing-register', require('../modules/drawingRegisterContent/drawingRegisterContent.routes')));
+router.use('/document-links', safeUse('document-links', require('../modules/documentLinks/documentLink.routes')));

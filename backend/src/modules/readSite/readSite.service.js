@@ -95,17 +95,32 @@ async function listIsoStandardsWithCounts(destination) {
 
 /** Single published document's public detail (e.g. Document Register's "View" page) — 404s for anything not Published on this destination, same visibility rule as the list/file functions above. */
 async function getPublishedDocument(id, destination = 'Read Site') {
-  const doc = await Document.findOne({ _id: id, status: 'Published', destination })
-    .populate('department', 'name code')
-    .populate('discipline', 'name')
-    .populate('approver', 'name')
-    .populate('currentVersion');
+  let doc;
+  try {
+    doc = await Document.findOne({ _id: id, status: 'Published', destination })
+      .populate('department', 'name code')
+      .populate('discipline', 'name')
+      .populate('approver', 'name')
+      .populate('currentVersion');
+  } catch {
+    // Malformed id (e.g. a hand-typed or garbage URL) — these public routes
+    // take no auth and no upstream params validation, so this is reachable
+    // by anyone; without this it throws a raw CastError/500 instead of the
+    // same 404 a genuinely-missing document gets. See document.service.js's
+    // getDocumentById for the identical fix on the authenticated side.
+    doc = null;
+  }
   if (!doc) throw new NotFoundError('Document not found');
   return doc;
 }
 
 async function getPublicDocumentFile(id, destination = 'Read Site') {
-  const doc = await Document.findById(id).populate('currentVersion');
+  let doc;
+  try {
+    doc = await Document.findById(id).populate('currentVersion');
+  } catch {
+    doc = null;
+  }
   if (!doc) throw new NotFoundError('Document not found');
   if (doc.status !== 'Published') throw new ForbiddenError('This document has not been published');
   if (doc.destination !== destination) throw new ForbiddenError('This document is not available here');

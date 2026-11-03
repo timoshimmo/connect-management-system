@@ -25,9 +25,16 @@ const enabled = asyncHandler(async (req, res) => {
   res.json({ enabled: microsoftService.isEnabled() });
 });
 
-/** Unauthenticated "Sign in with Microsoft" — the browser navigates here directly, so this responds with a real 302, not JSON. */
+/**
+ * Unauthenticated "Sign in with Microsoft" — the browser navigates here
+ * directly, so this responds with a real 302, not JSON. `returnTo` (set by
+ * the login page when it was reached via a shared document link) is
+ * forwarded into the signed OAuth state and echoed back by callback() below
+ * once sign-in completes — getAuthorizationUrl() re-validates it, so a
+ * tampered or arbitrary query value here is simply dropped, never trusted.
+ */
 const start = asyncHandler(async (req, res) => {
-  const { url, cookieValue } = await microsoftService.getAuthorizationUrl();
+  const { url, cookieValue } = await microsoftService.getAuthorizationUrl({ returnTo: req.query.returnTo });
   setOAuthCookie(res, cookieValue);
   res.redirect(url);
 });
@@ -48,7 +55,7 @@ const linkStart = asyncHandler(async (req, res) => {
 
 const callback = asyncHandler(async (req, res) => {
   try {
-    const { accessToken, refreshToken } = await microsoftService.handleCallback({
+    const { accessToken, refreshToken, returnTo } = await microsoftService.handleCallback({
       query: req.query,
       cookieValue: req.cookies?.[OAUTH_COOKIE_NAME],
     });
@@ -58,7 +65,7 @@ const callback = asyncHandler(async (req, res) => {
     // on every page load — landing here is all that's needed to pick up
     // the session; the access token itself doesn't need to travel via URL.
     void accessToken;
-    res.redirect(`${env.frontendUrl}/ms-publishing`);
+    res.redirect(`${env.frontendUrl}${returnTo || '/ms-publishing'}`);
   } catch (err) {
     clearOAuthCookie(res);
     // handleCallback already logs the specific token-exchange/state-cookie

@@ -1,5 +1,7 @@
-import { X, Eye, Download, FileText } from 'lucide-react';
+import { useState } from 'react';
+import { X, Eye, Download, FileText, Share2 } from 'lucide-react';
 import { useDocumentPreview } from '@/features/document-preview';
+import { ShareDocumentModal, describeDocumentAccess } from '@/features/document-sharing';
 import type { ApiDocument } from '@/lib/apiTypes';
 
 function formatDate(iso: string | null): string {
@@ -35,13 +37,23 @@ interface DocumentDetailsModalProps {
  */
 export function DocumentDetailsModal({ doc, onClose }: DocumentDetailsModalProps) {
   const { openPreview } = useDocumentPreview();
+  const [shareOpen, setShareOpen] = useState(false);
   const fileUrl = doc.currentVersion?.file.url ?? null;
   const fileFormat = doc.currentVersion?.file.format ?? null;
   const fileName = doc.currentVersion?.file.originalFilename ?? null;
 
   function handlePreview() {
     if (!fileUrl) return;
-    openPreview({ id: doc._id, title: doc.title, fileUrl, fileFormat, originalFilename: fileName });
+    openPreview({
+      id: doc._id,
+      title: doc.title,
+      fileUrl,
+      fileFormat,
+      originalFilename: fileName,
+      documentId: doc._id,
+      documentDestination: doc.destination,
+      documentStatus: doc.status,
+    });
     onClose();
   }
 
@@ -113,6 +125,15 @@ export function DocumentDetailsModal({ doc, onClose }: DocumentDetailsModalProps
             >
               <Eye className="h-3.5 w-3.5" /> Preview
             </button>
+            {doc.status === 'Published' && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <Share2 className="h-3.5 w-3.5" /> Share
+              </button>
+            )}
             {fileUrl && (
               <a
                 href={fileUrl}
@@ -132,6 +153,16 @@ export function DocumentDetailsModal({ doc, onClose }: DocumentDetailsModalProps
           </div>
         </div>
       </div>
+
+      {shareOpen && (
+        <ShareDocumentModal
+          documentId={doc._id}
+          title={doc.title}
+          reference={`Reference: ${doc.documentRegisterReference ?? '—'}`}
+          accessDescription={describeDocumentAccess(doc)}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   );
 }

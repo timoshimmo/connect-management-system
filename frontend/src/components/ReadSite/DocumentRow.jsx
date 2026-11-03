@@ -53,6 +53,9 @@ export default function DocumentRow({ document }) {
               fileUrl: document.fileUrl,
               fileFormat: document.fileType,
               originalFilename: document.originalFilename,
+              documentId: document.mongoId,
+              documentDestination: document.destination,
+              documentStatus: document.status,
             })
           }
           title={document.fileUrl ? undefined : 'No file has been uploaded for this document yet'}

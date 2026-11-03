@@ -10,6 +10,18 @@ export interface PreviewSource {
   /** Suggested filename for the Download action. */
   fileName: string;
   fileType: PreviewFileType;
+  /**
+   * The document's real Mongo `_id` — distinct from `refId` (a display
+   * label like a Doc ID or drawing number, which can be regenerated/edited).
+   * Only this is stable enough to build a shareable `/documents/:id` link
+   * from, so the Share button only renders when it's present. Optional
+   * because not every historical PreviewableRecord call site threads it
+   * through yet.
+   */
+  documentId?: string;
+  /** Destination/status, passed through only so the preview modal's Share button can describe who can access the link — see features/document-sharing/describeAccess.ts. */
+  documentDestination?: string;
+  documentStatus?: string;
 }
 
 /**
@@ -25,4 +37,8 @@ export interface PreviewableRecord {
   fileFormat?: string | null;
   /** The real uploaded filename (DocumentVersion.file.originalFilename) — used for the Download action instead of falling back to the raw id. */
   originalFilename?: string | null;
+  /** The document's real Mongo `_id` — see PreviewSource.documentId. */
+  documentId?: string;
+  documentDestination?: string;
+  documentStatus?: string;
 }

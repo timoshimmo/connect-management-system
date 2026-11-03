@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useDocumentPreview } from '@/features/document-preview';
 import { motion } from 'framer-motion';
 import { Squares2X2Icon } from '@heroicons/react/24/outline';
 import { FEATURES } from '@/config/features';
@@ -56,10 +57,11 @@ function slugify(name: string): string {
  */
 export function ReadSitePage() {
   const { department: departmentParam } = useParams<{ department?: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const typeParam = searchParams.get('type');
   const { data: publishedDocs = [], isLoading } = useReadSitePublishedDocumentsQuery();
   const { data: apiDepartments = [] } = useReadSiteDepartmentsQuery();
+  const { openPreview } = useDocumentPreview();
 
   const documents = useMemo(
     () =>
@@ -80,6 +82,13 @@ export function ReadSitePage() {
         fileUrl: doc.currentVersion?.file.url ?? null,
         originalFilename: doc.currentVersion?.file.originalFilename ?? null,
         mongoId: doc._id,
+        // Fixed, not read off `doc` — this page only ever lists Published
+        // Read Site documents, so both are compile-time known here. Passed
+        // through to DocumentRow's openPreview() call so its Share button
+        // can describe who can access the link (see
+        // features/document-sharing/describeAccess.ts).
+        destination: 'Read Site',
+        status: 'Published',
       })),
     [publishedDocs]
   );
@@ -113,6 +122,35 @@ export function ReadSitePage() {
     filteredDocuments,
     clearFilters,
   } = useDocumentFilters(documents, departmentParam ?? 'all');
+
+  // Deep-link support for a shared document link resolving here — see
+  // features/document-sharing/resolve.ts's DocumentLinkPage, and the
+  // identical pattern already used by MSPublishingPage.tsx/
+  // DocumentRegisterPage.tsx. Opens the preview directly (the Read Site has
+  // no separate "details modal" between the list and the file itself — see
+  // DocumentRow.jsx) rather than a details view.
+  useEffect(() => {
+    const docId = searchParams.get('doc');
+    if (!docId || documents.length === 0) return;
+    const target = documents.find((d) => d.mongoId === docId);
+    if (target) {
+      openPreview({
+        id: target.docId,
+        title: target.title,
+        fileUrl: target.fileUrl,
+        fileFormat: target.fileType,
+        originalFilename: target.originalFilename,
+        documentId: target.mongoId,
+        documentDestination: target.destination,
+        documentStatus: target.status,
+      });
+    }
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('doc');
+      return next;
+    });
+  }, [documents, searchParams, setSearchParams, openPreview]);
 
   // Keep the department filter in sync if the user navigates between two
   // different `/read-site/:department` deep links without an intervening

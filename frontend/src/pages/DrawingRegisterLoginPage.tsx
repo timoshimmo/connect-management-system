@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Compass, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useAppDispatch } from '@/hooks';
 import { drawingRegisterSessionEstablished } from '@/store/slices/drawingRegisterAuthSlice';
 import { useDrawingRegisterLoginMutation } from '@/features/drawing-register-auth/hooks';
+import { isSafeReturnTo } from '@/lib/returnTo';
 
 /**
  * The Drawing Register's own login — a completely separate account system
@@ -15,9 +16,14 @@ export function DrawingRegisterLoginPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const loginMutation = useDrawingRegisterLoginMutation();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // See LoginPage.tsx's identical returnTo handling.
+  const returnToParam = searchParams.get('returnTo');
+  const returnTo = isSafeReturnTo(returnToParam) ? returnToParam : null;
 
   function signIn(loginEmail: string, loginPassword: string) {
     loginMutation.mutate(
@@ -25,7 +31,7 @@ export function DrawingRegisterLoginPage() {
       {
         onSuccess: () => {
           dispatch(drawingRegisterSessionEstablished());
-          navigate('/drawing-register');
+          navigate(returnTo ?? '/drawing-register');
         },
       }
     );
