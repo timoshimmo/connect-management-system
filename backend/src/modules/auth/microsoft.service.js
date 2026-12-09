@@ -32,21 +32,35 @@ function isEnabled() {
 
 let clientPromise = null;
 
-/** Discovers the tenant's OIDC configuration once and reuses the client — same pattern as any other long-lived SDK client in this codebase (e.g. the R2 S3Client). */
+/**
+ * Discovers the tenant's OIDC configuration once and reuses the client — same
+ * pattern as any other long-lived SDK client in this codebase (e.g. the R2
+ * S3Client). Unlike that comparison, discovery is itself a network call that
+ * can fail transiently (cold start, DNS blip, Microsoft hiccup) — on a
+ * serverless instance that stays warm across many invocations, caching a
+ * *rejected* promise here would permanently replay that one failure for
+ * every sign-in attempt routed to this instance until it's recycled. Clear
+ * the cache on failure so the next call retries instead.
+ */
 function getClient() {
   if (!isEnabled()) {
     throw ssoError(BadRequestError, 'config_error', 'Microsoft SSO is not configured.');
   }
   if (!clientPromise) {
-    clientPromise = Issuer.discover(`https://login.microsoftonline.com/${env.microsoft.tenantId}/v2.0`).then(
-      (issuer) =>
-        new issuer.Client({
-          client_id: env.microsoft.clientId,
-          client_secret: env.microsoft.clientSecret,
-          redirect_uris: [env.microsoft.redirectUri],
-          response_types: ['code'],
-        })
-    );
+    clientPromise = Issuer.discover(`https://login.microsoftonline.com/${env.microsoft.tenantId}/v2.0`)
+      .then(
+        (issuer) =>
+          new issuer.Client({
+            client_id: env.microsoft.clientId,
+            client_secret: env.microsoft.clientSecret,
+            redirect_uris: [env.microsoft.redirectUri],
+            response_types: ['code'],
+          })
+      )
+      .catch((err) => {
+        clientPromise = null;
+        throw err;
+      });
   }
   return clientPromise;
 }
