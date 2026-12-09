@@ -80,7 +80,11 @@ app.use(safeUse('express.json', express.json()));
 app.use(safeUse('pinoHttp', pinoHttp({ logger })));
 app.use('/api', safeUse('apiLimiter', apiLimiter));
 
-app.use('/api/docs', safeUse('swaggerUi.serve', swaggerUi.serve), safeUse('swaggerUi.setup', swaggerUi.setup(swaggerSpec)));
+// Exposes the full route/schema surface of the API — useful while developing,
+// not something to publish alongside the real deployment.
+if (env.nodeEnv !== 'production') {
+  app.use('/api/docs', safeUse('swaggerUi.serve', swaggerUi.serve), safeUse('swaggerUi.setup', swaggerUi.setup(swaggerSpec)));
+}
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
