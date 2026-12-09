@@ -126,6 +126,11 @@ async function getAuthorizationUrl({ linkUserId, returnTo } = {}) {
     nonce,
     code_challenge: codeChallenge,
     code_challenge_method: 'S256',
+    // Without this, Microsoft can silently reuse whichever account is
+    // already signed in on the browser instead of showing the account
+    // chooser — confusing on a shared machine where a different person is
+    // trying to sign in with their own account.
+    prompt: 'select_account',
   });
 
   const cookieValue = signState({
