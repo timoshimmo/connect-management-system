@@ -145,6 +145,8 @@ export interface ApiDocument {
   archivedBy: ApiUserRef | string | null;
   archivedAt: string | null;
   archiveReason: string;
+  /** What status this was archived from — 'Draft' means an author's own deleted draft, not a Controller-archived Published document. Null on documents archived before this field existed (always 'Published' in that case). */
+  archivedFromStatus: 'Draft' | 'Published' | null;
   createdAt: string;
   updatedAt: string;
 }

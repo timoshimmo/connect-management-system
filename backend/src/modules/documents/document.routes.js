@@ -503,6 +503,36 @@ router.post('/:id/restore', requireRole('controller'), controller.restore);
 
 /**
  * @openapi
+ * /documents/{id}/delete-draft:
+ *   post:
+ *     tags: [Documents]
+ *     summary: Author deletes their own Draft — moved into their own archive, not permanently removed
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+ *     responses:
+ *       200: { description: Document is now Archived (from Draft) }
+ *       400: { description: Caller is not this document's author }
+ *       409: { description: Document isn't a Draft }
+ */
+router.post('/:id/delete-draft', requireRole('author', 'controller'), controller.deleteDraft);
+
+/**
+ * @openapi
+ * /documents/{id}/restore-draft:
+ *   post:
+ *     tags: [Documents]
+ *     summary: Author restores their own deleted draft back to Draft
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+ *     responses:
+ *       200: { description: Document is Draft again }
+ *       400: { description: Caller is not this document's author, or it wasn't deleted from Draft }
+ *       409: { description: Document isn't Archived }
+ */
+router.post('/:id/restore-draft', requireRole('author', 'controller'), controller.restoreDraft);
+
+/**
+ * @openapi
  * /documents/{id}/initiate-revision:
  *   post:
  *     tags: [Documents]

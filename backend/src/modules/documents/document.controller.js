@@ -135,6 +135,16 @@ const restore = asyncHandler(async (req, res) => {
   res.json({ document: doc });
 });
 
+const deleteDraft = asyncHandler(async (req, res) => {
+  const doc = await documentService.deleteDraft(req.params.id, req.user.id);
+  res.json({ document: doc });
+});
+
+const restoreDraft = asyncHandler(async (req, res) => {
+  const doc = await documentService.restoreDraft(req.params.id, req.user.id);
+  res.json({ document: doc });
+});
+
 const initiateRevision = asyncHandler(async (req, res) => {
   const doc = await documentService.initiateRevision(req.params.id, req.user.id);
   res.json({ document: doc });
@@ -169,6 +179,8 @@ module.exports = {
   rejectPublishing,
   archive,
   restore,
+  deleteDraft,
+  restoreDraft,
   initiateRevision,
   download,
   preview,

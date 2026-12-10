@@ -149,6 +149,14 @@ const documentSchema = new mongoose.Schema(
     archivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     archivedAt: { type: Date, default: null },
     archiveReason: { type: String, default: '' },
+    // What status this document was archived *from* — lets restore() send it
+    // back to the right place, and lets the two Archive views stay fully
+    // segmented even though both just set status: 'Archived'. An existing
+    // archived document predating this field has no value here; every
+    // existing one came from the Controller's Published-document archive
+    // action, so treat a missing value as 'Published' rather than migrating
+    // old records (see document.service.js's restore()/listDocuments()).
+    archivedFromStatus: { type: String, enum: ['Draft', 'Published'], default: null },
   },
   { timestamps: true }
 );
