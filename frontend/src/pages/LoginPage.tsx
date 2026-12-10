@@ -85,6 +85,15 @@ export function LoginPage() {
               <>
                 <a
                   href={`${API_BASE_URL}/auth/microsoft/start${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}
+                  // When this app is embedded in an iframe (e.g. the STAC
+                  // intranet wrapping it), a plain same-frame navigation would
+                  // send the whole Microsoft OAuth redirect chain through the
+                  // iframe — and login.microsoftonline.com sends
+                  // X-Frame-Options: DENY specifically to refuse being framed,
+                  // so the browser blocks it outright. target="_top" always
+                  // navigates the real top-level window instead, which is a
+                  // no-op (same as a normal link) when the page isn't framed.
+                  target="_top"
                   className="mb-4 flex w-full items-center justify-center gap-2.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
                 >
                   <MicrosoftLogo />
