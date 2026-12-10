@@ -33,6 +33,7 @@ export type ViewKey =
   | 'dept'
   | 'discipline'
   | 'archive'
+  | 'myArchive'
   | 'authors'
   | 'departments'
   | 'disciplines'
@@ -104,6 +105,7 @@ export const ROLES: Record<ApiRole, RoleConfig> = {
       { label: 'My Drafts', view: 'drafts', icon: FileEdit, countKey: 'drafts' },
       { label: 'Submitted for Review', view: 'submitted', icon: Clock, countKey: 'submitted' },
       { label: 'Returned to Me', view: 'returned', icon: Undo2, countKey: 'returned', chipType: 'warn' },
+      { label: 'My Archive', view: 'myArchive', icon: Archive },
     ],
   },
   reviewer: {
@@ -151,6 +153,7 @@ export const ROLES: Record<ApiRole, RoleConfig> = {
       { label: 'Pending Assignment', view: 'assignment', icon: UserCog, countKey: 'pendingAssignment', chipType: 'warn' },
       { label: 'Pending Publishing', view: 'publishing', icon: CheckSquare, countKey: 'pendingPublishing', chipType: 'warn' },
       { label: 'All Drafts', view: 'drafts', icon: FileEdit },
+      { label: 'My Archive', view: 'myArchive', icon: Archive },
       { label: 'Due for Review', view: 'due', icon: AlertTriangle, countKey: 'due', chipType: 'danger' },
       { label: 'Recently Published', view: 'recent', icon: CheckCircle2 },
       { label: 'By Department', divider: 'By Department' },

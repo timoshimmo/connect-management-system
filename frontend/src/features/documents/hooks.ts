@@ -209,6 +209,14 @@ const ACTION_MESSAGES: Record<string, { success: (doc: ApiDocument) => [string, 
     success: (doc) => ['Document restored', `"${doc.title}" is published on the Read Site again.`],
     error: 'Couldn’t restore this document.',
   },
+  'delete-draft': {
+    success: (doc) => ['Draft deleted', `"${doc.title}" was moved to your archive.`],
+    error: 'Couldn’t delete this draft.',
+  },
+  'restore-draft': {
+    success: (doc) => ['Draft restored', `"${doc.title}" is back in your drafts.`],
+    error: 'Couldn’t restore this draft.',
+  },
   'initiate-revision': {
     success: (doc) => ['Revision started', `"${doc.title}" is back in Draft for updates.`],
     error: 'Couldn’t start a revision for this document.',
@@ -265,6 +273,12 @@ export function useArchiveMutation() {
 }
 export function useRestoreMutation() {
   return useDocumentAction('restore');
+}
+export function useDeleteDraftMutation() {
+  return useDocumentAction('delete-draft');
+}
+export function useRestoreDraftMutation() {
+  return useDocumentAction('restore-draft');
 }
 export function useInitiateRevisionMutation() {
   return useDocumentAction('initiate-revision');

@@ -21,6 +21,8 @@ import {
   useInitiateRevisionMutation,
   useArchiveMutation,
   useRestoreMutation,
+  useDeleteDraftMutation,
+  useRestoreDraftMutation,
   useReassignMutation,
 } from '@/features/documents/hooks';
 import { isDocumentOverdue, isPublishedThisMonth } from '@/features/documents/utils';
@@ -51,6 +53,9 @@ import {
   ArchiveConfirmModal,
   RestoreConfirmModal,
   ArchivedDocumentsPanel,
+  DeleteDraftConfirmModal,
+  RestoreDraftConfirmModal,
+  MyArchivePanel,
   ReassignModal,
   titleColumn,
   departmentColumn,
@@ -116,6 +121,8 @@ function MSPublishingContent() {
   const initiateRevision = useInitiateRevisionMutation();
   const archiveDocument = useArchiveMutation();
   const restoreDocument = useRestoreMutation();
+  const deleteDraft = useDeleteDraftMutation();
+  const restoreDraft = useRestoreDraftMutation();
   const reassignDocument = useReassignMutation();
 
   const [view, setView] = useState<ViewKey>('dashboard');
@@ -126,6 +133,8 @@ function MSPublishingContent() {
   const [editRegisterDoc, setEditRegisterDoc] = useState<ApiDocument | null>(null);
   const [archiveDoc, setArchiveDoc] = useState<ApiDocument | null>(null);
   const [restoreDoc, setRestoreDoc] = useState<ApiDocument | null>(null);
+  const [deleteDraftDoc, setDeleteDraftDoc] = useState<ApiDocument | null>(null);
+  const [restoreDraftDoc, setRestoreDraftDoc] = useState<ApiDocument | null>(null);
   const [reassignDoc, setReassignDoc] = useState<ApiDocument | null>(null);
 
   // Deep-link support for the notification bell's "navigate to related
@@ -479,27 +488,63 @@ function MSPublishingContent() {
       </>
     );
   } else if (view === 'drafts') {
-    const drafts = (user.role === 'controller' ? allDocuments : myDocuments).filter(
+    const allDrafts = (user.role === 'controller' ? allDocuments : myDocuments).filter(
       (d) => d.status === 'Draft' && !d.returned
     );
-    content = (
-      <DocumentsTable
-        title="My Drafts"
-        documents={drafts}
-        columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
-        onTitleClick={setDetailDoc}
-        renderActions={(doc) => (
-          <>
-            <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>
-            <ActionButton variant="primary" onClick={() => submitForReview.mutate({ id: doc._id })}>
-              Submit for Review
-            </ActionButton>
-          </>
-        )}
-        emptyTitle="No drafts"
-        emptyDescription="All drafts have been submitted."
-      />
+    const ownDrafts = allDrafts.filter((d) => refId(d.author) === user.id);
+    const ownDraftActions = (doc: ApiDocument) => (
+      <>
+        <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>
+        <ActionButton variant="primary" onClick={() => submitForReview.mutate({ id: doc._id })}>
+          Submit for Review
+        </ActionButton>
+        <ActionButton variant="danger" onClick={() => setDeleteDraftDoc(doc)}>
+          Delete
+        </ActionButton>
+      </>
     );
+    if (user.role === 'controller') {
+      // Segmented so the Controller can tell their own drafts apart from
+      // everyone else's at a glance. "Submit for Review" is author-only at
+      // the API level (document.service.js), so other authors' drafts only
+      // get Edit (which the Controller genuinely can do for any document)
+      // — showing Submit here would just produce a 400.
+      const otherDrafts = allDrafts.filter((d) => refId(d.author) !== user.id);
+      content = (
+        <>
+          <DocumentsTable
+            title="My Drafts"
+            documents={ownDrafts}
+            columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+            onTitleClick={setDetailDoc}
+            renderActions={ownDraftActions}
+            emptyTitle="No drafts"
+            emptyDescription="All drafts have been submitted."
+          />
+          <DocumentsTable
+            title="Other Authors' Drafts"
+            documents={otherDrafts}
+            columns={[titleColumn, departmentColumn, authorColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+            onTitleClick={setDetailDoc}
+            renderActions={(doc) => <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>}
+            emptyTitle="No other drafts"
+            emptyDescription="Drafts in progress by other authors will appear here."
+          />
+        </>
+      );
+    } else {
+      content = (
+        <DocumentsTable
+          title="My Drafts"
+          documents={ownDrafts}
+          columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+          onTitleClick={setDetailDoc}
+          renderActions={ownDraftActions}
+          emptyTitle="No drafts"
+          emptyDescription="All drafts have been submitted."
+        />
+      );
+    }
   } else if (view === 'submitted') {
     const docs = myDocuments.filter((d) => (ACTIVE_PIPELINE_STATUSES as readonly string[]).includes(d.status));
     content = (
@@ -527,6 +572,11 @@ function MSPublishingContent() {
             <ActionButton variant="primary" onClick={() => submitForReview.mutate({ id: doc._id })}>
               Resubmit
             </ActionButton>
+            {refId(doc.author) === user.id && (
+              <ActionButton variant="danger" onClick={() => setDeleteDraftDoc(doc)}>
+                Delete
+              </ActionButton>
+            )}
           </>
         )}
         emptyTitle="No returned documents"
@@ -675,12 +725,22 @@ function MSPublishingContent() {
       </RoleGuard>
     );
   } else if (view === 'archive') {
-    const docs = allDocuments.filter((d) => d.status === 'Archived');
+    // Segmented from "My Archive" below: this is the Controller's recall
+    // archive for Published documents only. A pre-existing archived
+    // document (from before archivedFromStatus existed) has no value there
+    // and is always a Published-archive, hence `!== 'Draft'` rather than
+    // `=== 'Published'`.
+    const docs = allDocuments.filter((d) => d.status === 'Archived' && d.archivedFromStatus !== 'Draft');
     content = (
       <RoleGuard allow={['controller']} role={user.role}>
         <ArchivedDocumentsPanel documents={docs} onView={setDetailDoc} onRestore={setRestoreDoc} />
       </RoleGuard>
     );
+  } else if (view === 'myArchive') {
+    const docs = allDocuments.filter(
+      (d) => d.status === 'Archived' && d.archivedFromStatus === 'Draft' && refId(d.author) === user.id
+    );
+    content = <MyArchivePanel documents={docs} onView={setDetailDoc} onRestore={setRestoreDraftDoc} />;
   } else if (view === 'authors') {
     content = (
       <RoleGuard allow={['controller']} role={user.role}>
@@ -888,12 +948,19 @@ function MSPublishingContent() {
               : undefined
           }
           onRestore={
-            user.role === 'controller'
-              ? () => {
-                  setRestoreDoc(detailDoc);
-                  setDetailDoc(null);
-                }
-              : undefined
+            detailDoc.archivedFromStatus === 'Draft'
+              ? refId(detailDoc.author) === user.id
+                ? () => {
+                    setRestoreDraftDoc(detailDoc);
+                    setDetailDoc(null);
+                  }
+                : undefined
+              : user.role === 'controller'
+                ? () => {
+                    setRestoreDoc(detailDoc);
+                    setDetailDoc(null);
+                  }
+                : undefined
           }
         />
       )}
@@ -914,6 +981,26 @@ function MSPublishingContent() {
           onClose={() => setRestoreDoc(null)}
           onConfirm={() =>
             restoreDocument.mutate({ id: restoreDoc._id }, { onSuccess: () => setRestoreDoc(null) })
+          }
+        />
+      )}
+      {deleteDraftDoc && (
+        <DeleteDraftConfirmModal
+          doc={deleteDraftDoc}
+          isSubmitting={deleteDraft.isPending}
+          onClose={() => setDeleteDraftDoc(null)}
+          onConfirm={() =>
+            deleteDraft.mutate({ id: deleteDraftDoc._id }, { onSuccess: () => setDeleteDraftDoc(null) })
+          }
+        />
+      )}
+      {restoreDraftDoc && (
+        <RestoreDraftConfirmModal
+          doc={restoreDraftDoc}
+          isSubmitting={restoreDraft.isPending}
+          onClose={() => setRestoreDraftDoc(null)}
+          onConfirm={() =>
+            restoreDraft.mutate({ id: restoreDraftDoc._id }, { onSuccess: () => setRestoreDraftDoc(null) })
           }
         />
       )}

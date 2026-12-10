@@ -14,4 +14,7 @@ export { DocumentDetailModal } from './DocumentDetailModal';
 export { ArchiveConfirmModal } from './ArchiveConfirmModal';
 export { RestoreConfirmModal } from './RestoreConfirmModal';
 export { ArchivedDocumentsPanel } from './ArchivedDocumentsPanel';
+export { DeleteDraftConfirmModal } from './DeleteDraftConfirmModal';
+export { RestoreDraftConfirmModal } from './RestoreDraftConfirmModal';
+export { MyArchivePanel } from './MyArchivePanel';
 export * from './columns';

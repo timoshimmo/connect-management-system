@@ -660,6 +660,7 @@ async function archive(id, userId, reason) {
   doc.archivedBy = userId;
   doc.archivedAt = new Date();
   doc.archiveReason = reason || '';
+  doc.archivedFromStatus = 'Published';
   await doc.save();
   await recordAudit({ user: userId, action: 'archive', targetType: 'document', targetId: doc._id });
   const label = destinationLabel(doc.destination);
@@ -670,15 +671,25 @@ async function archive(id, userId, reason) {
   return getDocumentById(doc._id);
 }
 
-/** Restores an archived document back to Published — visible on its destination again. */
+/**
+ * Restores a Controller-archived document back to Published — visible on
+ * its destination again. Route-gated to controllers only; a document an
+ * author deleted from Draft never reaches this function (expectStatus below
+ * also refuses it, since deleteDraft() never sets status to anything this
+ * checks for the "Published" side) — see restoreDraft() for that path.
+ */
 async function restore(id, userId) {
   const doc = await Document.findById(id);
   if (!doc) throw new NotFoundError('Document not found');
   expectStatus(doc, 'Archived');
+  if (doc.archivedFromStatus === 'Draft') {
+    throw new BadRequestError('This document was deleted from Draft, not archived from Published — use restore-draft instead');
+  }
   doc.status = 'Published';
   doc.archivedBy = null;
   doc.archivedAt = null;
   doc.archiveReason = '';
+  doc.archivedFromStatus = null;
   await doc.save();
   await recordAudit({ user: userId, action: 'edit', targetType: 'document', targetId: doc._id, metadata: { restored: true } });
   const label = destinationLabel(doc.destination);
@@ -687,6 +698,50 @@ async function restore(id, userId) {
     message: `"${doc.title}" (${doc.docId}) was restored and is visible on ${label} again.`,
   });
   return getDocumentById(doc._id);
+}
+
+/**
+ * An author deleting their own Draft — not a hard delete, a reversible
+ * move into their own "My Archive" view (see restoreDraft()). Fully
+ * segmented from the Controller's Published-document archive/restore
+ * above: different status it's coming from, different field value
+ * (archivedFromStatus), own listing filter on the frontend. Ownership is
+ * enforced here (not just at the route) the same way submitForReview does
+ * it, so a Controller who authored this draft can delete it, but not
+ * someone else's.
+ */
+async function deleteDraft(id, userId) {
+  const doc = await Document.findById(id);
+  if (!doc) throw new NotFoundError('Document not found');
+  if (doc.author.toString() !== userId) throw new BadRequestError('Only the author can delete this document');
+  expectStatus(doc, 'Draft');
+  doc.status = 'Archived';
+  doc.archivedBy = userId;
+  doc.archivedAt = new Date();
+  doc.archiveReason = '';
+  doc.archivedFromStatus = 'Draft';
+  await doc.save();
+  await recordAudit({ user: userId, action: 'delete', targetType: 'document', targetId: doc._id, metadata: { draftDelete: true } });
+  return doc;
+}
+
+/** Restores an author's own deleted draft back to Draft. See deleteDraft(). */
+async function restoreDraft(id, userId) {
+  const doc = await Document.findById(id);
+  if (!doc) throw new NotFoundError('Document not found');
+  if (doc.author.toString() !== userId) throw new BadRequestError('Only the author can restore this document');
+  expectStatus(doc, 'Archived');
+  if (doc.archivedFromStatus !== 'Draft') {
+    throw new BadRequestError('This document was not deleted from Draft');
+  }
+  doc.status = 'Draft';
+  doc.archivedBy = null;
+  doc.archivedAt = null;
+  doc.archiveReason = '';
+  doc.archivedFromStatus = null;
+  await doc.save();
+  await recordAudit({ user: userId, action: 'edit', targetType: 'document', targetId: doc._id, metadata: { restoredDraft: true } });
+  return doc;
 }
 
 async function initiateRevision(id, userId) {
@@ -732,6 +787,8 @@ module.exports = {
   rejectPublishing,
   archive,
   restore,
+  deleteDraft,
+  restoreDraft,
   initiateRevision,
   recordDownload,
   recordPreview,
