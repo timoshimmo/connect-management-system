@@ -98,7 +98,13 @@ export function DataTable<T>({
                   ))}
                   {renderActions && (
                     <td className="px-5 py-3 align-middle">
-                      <div className="flex flex-wrap gap-2">{renderActions(row)}</div>
+                      {/* max-w caps this column's width so the buttons actually wrap onto new
+                          lines instead of growing the whole table wider — a flex-wrap
+                          container's table-auto-layout width is otherwise computed as if
+                          nothing wraps (every button on one line), which pushed the table
+                          past the viewport and left the last button effectively unclickable
+                          once a row had three actions. */}
+                      <div className="flex max-w-[180px] flex-wrap gap-2">{renderActions(row)}</div>
                     </td>
                   )}
                 </tr>
