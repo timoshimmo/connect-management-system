@@ -488,32 +488,63 @@ function MSPublishingContent() {
       </>
     );
   } else if (view === 'drafts') {
-    const drafts = (user.role === 'controller' ? allDocuments : myDocuments).filter(
+    const allDrafts = (user.role === 'controller' ? allDocuments : myDocuments).filter(
       (d) => d.status === 'Draft' && !d.returned
     );
-    content = (
-      <DocumentsTable
-        title="My Drafts"
-        documents={drafts}
-        columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
-        onTitleClick={setDetailDoc}
-        renderActions={(doc) => (
-          <>
-            <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>
-            <ActionButton variant="primary" onClick={() => submitForReview.mutate({ id: doc._id })}>
-              Submit for Review
-            </ActionButton>
-            {refId(doc.author) === user.id && (
-              <ActionButton variant="danger" onClick={() => setDeleteDraftDoc(doc)}>
-                Delete
-              </ActionButton>
-            )}
-          </>
-        )}
-        emptyTitle="No drafts"
-        emptyDescription="All drafts have been submitted."
-      />
+    const ownDrafts = allDrafts.filter((d) => refId(d.author) === user.id);
+    const ownDraftActions = (doc: ApiDocument) => (
+      <>
+        <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>
+        <ActionButton variant="primary" onClick={() => submitForReview.mutate({ id: doc._id })}>
+          Submit for Review
+        </ActionButton>
+        <ActionButton variant="danger" onClick={() => setDeleteDraftDoc(doc)}>
+          Delete
+        </ActionButton>
+      </>
     );
+    if (user.role === 'controller') {
+      // Segmented so the Controller can tell their own drafts apart from
+      // everyone else's at a glance. "Submit for Review" is author-only at
+      // the API level (document.service.js), so other authors' drafts only
+      // get Edit (which the Controller genuinely can do for any document)
+      // — showing Submit here would just produce a 400.
+      const otherDrafts = allDrafts.filter((d) => refId(d.author) !== user.id);
+      content = (
+        <>
+          <DocumentsTable
+            title="My Drafts"
+            documents={ownDrafts}
+            columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+            onTitleClick={setDetailDoc}
+            renderActions={ownDraftActions}
+            emptyTitle="No drafts"
+            emptyDescription="All drafts have been submitted."
+          />
+          <DocumentsTable
+            title="Other Authors' Drafts"
+            documents={otherDrafts}
+            columns={[titleColumn, departmentColumn, authorColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+            onTitleClick={setDetailDoc}
+            renderActions={(doc) => <ActionButton onClick={() => setEditDoc(doc)}>Edit</ActionButton>}
+            emptyTitle="No other drafts"
+            emptyDescription="Drafts in progress by other authors will appear here."
+          />
+        </>
+      );
+    } else {
+      content = (
+        <DocumentsTable
+          title="My Drafts"
+          documents={ownDrafts}
+          columns={[titleColumn, departmentColumn, dateColumn('createdAt', 'Last Modified'), statusColumn]}
+          onTitleClick={setDetailDoc}
+          renderActions={ownDraftActions}
+          emptyTitle="No drafts"
+          emptyDescription="All drafts have been submitted."
+        />
+      );
+    }
   } else if (view === 'submitted') {
     const docs = myDocuments.filter((d) => (ACTIVE_PIPELINE_STATUSES as readonly string[]).includes(d.status));
     content = (
